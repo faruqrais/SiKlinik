@@ -21,9 +21,11 @@ class DoctorRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'specialization_id' => ['required', 'exists:specializations,id'],
             'specialization' => ['required', 'string', 'max:255'],
             'schedule' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
+            'consultation_fee' => ['required', 'numeric', 'min:0'],
         ];
     }
 
@@ -34,9 +36,14 @@ class DoctorRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama dokter wajib diisi.',
+            'specialization_id.required' => 'Kategori spesialisasi wajib dipilih.',
+            'specialization_id.exists' => 'Kategori spesialisasi tidak valid.',
             'specialization.required' => 'Spesialisasi wajib diisi.',
             'schedule.required' => 'Jadwal praktek wajib diisi.',
             'phone.required' => 'Nomor telepon wajib diisi.',
+            'consultation_fee.required' => 'Tarif konsultasi wajib diisi.',
+            'consultation_fee.numeric' => 'Tarif konsultasi harus berupa angka.',
+            'consultation_fee.min' => 'Tarif konsultasi tidak boleh negatif.',
         ];
     }
 }

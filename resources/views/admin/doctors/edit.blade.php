@@ -31,13 +31,41 @@
             @enderror
         </div>
 
+        <!-- Kategori Spesialisasi (untuk Filter Booking) -->
+        <div class="flex flex-col gap-1.5">
+            <label for="specialization_id" class="text-sm font-semibold text-slate-700">Kategori Spesialisasi (Filter Booking)</label>
+            <select name="specialization_id" id="specialization_id" required
+                class="w-full px-4 py-2.5 rounded-lg border @error('specialization_id') border-red-300 bg-red-50/20 @else border-slate-300 focus:border-blue-500 @enderror focus:outline-none transition text-sm bg-white">
+                <option value="" disabled {{ old('specialization_id', $doctor->specialization_id) ? '' : 'selected' }}>-- Pilih Kategori Spesialisasi --</option>
+                @foreach($specializations as $spec)
+                    <option value="{{ $spec->id }}" {{ old('specialization_id', $doctor->specialization_id) == $spec->id ? 'selected' : '' }}>
+                        {{ $spec->name }}
+                    </option>
+                @endforeach
+            </select>
+            @error('specialization_id')
+                <span class="text-xs text-red-600 font-medium">{{ $message }}</span>
+            @enderror
+        </div>
+
         <!-- Spesialisasi -->
         <div class="flex flex-col gap-1.5">
-            <label for="specialization" class="text-sm font-semibold text-slate-700">Spesialisasi</label>
+            <label for="specialization" class="text-sm font-semibold text-slate-700">Label Spesialisasi</label>
             <input type="text" name="specialization" id="specialization" value="{{ old('specialization', $doctor->specialization) }}" required
                 class="w-full px-4 py-2.5 rounded-lg border @error('specialization') border-red-300 bg-red-50/20 @else border-slate-300 focus:border-blue-500 @enderror focus:outline-none transition text-sm"
                 placeholder="Spesialis Anak / Dokter Umum">
             @error('specialization')
+                <span class="text-xs text-red-600 font-medium">{{ $message }}</span>
+            @enderror
+        </div>
+
+        <!-- Tarif Konsultasi -->
+        <div class="flex flex-col gap-1.5">
+            <label for="consultation_fee" class="text-sm font-semibold text-slate-700">Tarif Konsultasi (Rp)</label>
+            <input type="number" name="consultation_fee" id="consultation_fee" value="{{ old('consultation_fee', (int) $doctor->consultation_fee) }}" min="0" step="1000" required
+                class="w-full px-4 py-2.5 rounded-lg border @error('consultation_fee') border-red-300 bg-red-50/20 @else border-slate-300 focus:border-blue-500 @enderror focus:outline-none transition text-sm"
+                placeholder="100000">
+            @error('consultation_fee')
                 <span class="text-xs text-red-600 font-medium">{{ $message }}</span>
             @enderror
         </div>

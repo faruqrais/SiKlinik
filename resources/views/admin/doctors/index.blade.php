@@ -39,6 +39,7 @@
                     <tr>
                         <th class="px-6 py-3">Nama Lengkap</th>
                         <th class="px-6 py-3">Spesialisasi</th>
+                        <th class="px-6 py-3">Tarif Konsultasi</th>
                         <th class="px-6 py-3">Jadwal Praktek</th>
                         <th class="px-6 py-3">Nomor Telepon</th>
                         <th class="px-6 py-3 text-center">Aksi</th>
@@ -54,6 +55,12 @@
                                 <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 text-xs font-semibold">
                                     {{ $doctor->specialization }}
                                 </span>
+                                @if($doctor->specializationCategory)
+                                    <div class="text-xs text-slate-400 mt-1">{{ $doctor->specializationCategory->name }}</div>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap font-semibold text-slate-800">
+                                Rp {{ number_format($doctor->consultation_fee ?? 0, 0, ',', '.') }}
                             </td>
                             <td class="px-6 py-4">
                                 {{ $doctor->schedule }}

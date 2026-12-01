@@ -28,6 +28,10 @@
         </div>
         <div class="w-full border-t border-slate-100 pt-4 flex flex-col gap-3 text-left text-sm text-slate-600">
             <div class="flex flex-col gap-0.5">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tarif Konsultasi</span>
+                <span class="font-semibold text-slate-800">Rp {{ number_format($doctor->consultation_fee ?? 0, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
                 <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Jadwal Praktek</span>
                 <span class="font-medium text-slate-800">{{ $doctor->schedule }}</span>
             </div>

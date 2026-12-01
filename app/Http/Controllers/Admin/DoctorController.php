@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DoctorRequest;
 use App\Models\Doctor;
+use App\Models\Specialization;
 
 class DoctorController extends Controller
 {
@@ -13,7 +14,7 @@ class DoctorController extends Controller
      */
     public function index()
     {
-        $doctors = Doctor::orderBy('name', 'asc')->paginate(10);
+        $doctors = Doctor::with('specializationCategory')->orderBy('name', 'asc')->paginate(10);
 
         return view('admin.doctors.index', compact('doctors'));
     }
@@ -23,7 +24,9 @@ class DoctorController extends Controller
      */
     public function create()
     {
-        return view('admin.doctors.create');
+        $specializations = Specialization::orderBy('name', 'asc')->get();
+
+        return view('admin.doctors.create', compact('specializations'));
     }
 
     /**
@@ -52,7 +55,9 @@ class DoctorController extends Controller
      */
     public function edit(Doctor $doctor)
     {
-        return view('admin.doctors.edit', compact('doctor'));
+        $specializations = Specialization::orderBy('name', 'asc')->get();
+
+        return view('admin.doctors.edit', compact('doctor', 'specializations'));
     }
 
     /**
