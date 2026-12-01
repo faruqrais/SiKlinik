@@ -68,9 +68,7 @@ php artisan serve
 
 ---
 
-## Deployment Vercel & Presentasi UAS
+## Deployment Vercel & Docker
 
 - **Konfigurasi Vercel**: `api/index.php`, `vercel.json`, `.vercelignore`
-- **Panduan Lengkap Deploy Vercel, Upstash Redis & Pembagian Commit Tim**: [docs/UAS_DEPLOYMENT_AND_COMMIT_GUIDE.md](docs/UAS_DEPLOYMENT_AND_COMMIT_GUIDE.md)
-- **Slide Presentasi UAS**: [docs/Presentasi_UAS_POPL_B_SiKlinik.pptx](docs/Presentasi_UAS_POPL_B_SiKlinik.pptx)
 - **Docker Hub (Rilis UTS)**: `raisulakram/siklinik:v1-UTS`
