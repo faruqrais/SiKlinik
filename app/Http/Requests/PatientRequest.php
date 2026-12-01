@@ -43,9 +43,9 @@ class PatientRequest extends FormRequest
             $rules['nik'] = ['required', 'digits:16', 'unique:patients,nik'];
         } else {
             // For editing existing patients
-            $rules['email'] = ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $userId];
+            $rules['email'] = ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$userId];
             $rules['password'] = ['nullable', 'string', 'min:8'];
-            $rules['nik'] = ['required', 'digits:16', 'unique:patients,nik,' . $patientId];
+            $rules['nik'] = ['required', 'digits:16', 'unique:patients,nik,'.$patientId];
         }
 
         return $rules;

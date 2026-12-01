@@ -18,7 +18,7 @@ class DashboardController extends Controller
         // 1. Gather counts
         $totalDoctors = Doctor::count();
         $totalPatients = Patient::count();
-        
+
         // 2. Count visits today
         $today = Carbon::today()->toDateString();
         $todayVisits = Visit::whereDate('visit_date', $today)->count();

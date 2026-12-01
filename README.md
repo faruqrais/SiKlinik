@@ -1,104 +1,76 @@
-# SiKlinik - Sistem Informasi Manajemen Klinik & Antrean Online
+# SiKlinik — Sistem Informasi Manajemen Klinik, Live Queue & Redis Logging
 
-Aplikasi Sistem Informasi Manajemen Klinik berbasis Laravel yang dilengkapi dengan Patient Portal, Manajemen Dokter, Booking Antrean Online, Rekam Medis Kunjungan, dan Integrasi Kontainerisasi Docker.
+Aplikasi Sistem Informasi Manajemen Klinik berbasis **Laravel 12** dengan Patient Portal, Manajemen Dokter & Rekam Medis, **Nomor Antrean Otomatis + Validasi Anti-Bentrok Jadwal**, **Live Queue Monitor Real-Time**, **Redis Logging**, **CI/CD GitHub Actions**, dan **Deployment Vercel Serverless**.
 
-Proyek ini dikembangkan untuk memenuhi penilaian **UTS Praktik Pengembangan Otomasi & Perangkat Lunak (POPL)** dengan metodologi Agile/Scrum.
-
----
-
-## 🔗 Link Docker Hub Repository
-- **Docker Hub Repository**: [https://hub.docker.com/r/raisulakram/siklinik](https://hub.docker.com/r/raisulakram/siklinik)
-- **Tag Pengumpulan**: `raisulakram/siklinik:v1-UTS`
+Proyek ini merupakan pengembangan lanjutan dari **UTS** menuju produk final **UAS Praktikum POPL B**.
 
 ---
 
-## 📌 Pembagian Backlog & Tanggung Jawab Tim
+## Fitur Utama (UTS -> UAS)
 
-### Anggota 2: Patient Portal, Booking & Antrean System, UI Styling & Design Patterns
-| Kode | Tipe | User Story / Task | Story Points | Assignee |
-| :--- | :--- | :--- | :---: | :---: |
-| **KLINIK-6** | Task | Merancang UI Wireframe/Design Pattern (Container-Presenter Pattern / Hooks) untuk modul Pasien. | 3 | Anggota 2 |
-| **KLINIK-7** | Story | Sebagai Pasien, saya ingin memuat Profil Pasien dan riwayat medis terdahulu. | 5 | Anggota 2 |
-| **KLINIK-8** | Story | Sebagai Pasien, saya ingin melakukan Booking Antrean Online dan memilih Jadwal Dokter. | 8 | Anggota 2 |
-| **KLINIK-9** | Story | Sebagai Petugas Klinik, saya ingin Memanggil dan Mengubah Status Antrean pasien secara real-time. | 5 | Anggota 2 |
-| **KLINIK-10** | Task | Docker Hub Integration: Menguji run kontainer lokal dari image, push ke Docker Hub publik, dan update README.md. | 5 | Anggota 2 |
+### Fitur UTS (Selesai & Disempurnakan)
+- **Autentikasi & RBAC**: Login, Registrasi, proteksi middleware `role:admin` dan `role:patient`, logout CSRF-protected (`POST /logout`).
+- **Admin Panel**: Dashboard statistik & pendapatan, CRUD Dokter, CRUD Pasien, CRUD Rekam Medis Kunjungan, serta manajemen status booking & konfirmasi pembayaran.
+- **Patient Portal**: Dashboard pasien, Edit Profil, Riwayat Medis, Wizard Booking Online 4 langkah, Pembatalan Booking, serta Cetak/Download Struk PDF (`barryvdh/laravel-dompdf`).
 
----
-
-## 🏛️ Dokumentasi Design Pattern
-
-Aplikasi ini menerapkan standar arsitektur dan pola desain perangkat lunak:
-1. **Model-View-Controller (MVC)**:
-   - **Model (`app/Models`)**: Menangani representasi data dan relasi basis data (User, Patient, Doctor, Visit).
-   - **View (`resources/views`)**: Antarmuka pengguna responsif berbasis Blade templating.
-   - **Controller (`app/Http/Controllers`)**: Menangani alur logika bisnis, otorisasi, dan validasi input.
-2. **Container-Presenter Pattern (Modul Pasien)**:
-   - Memisahkan *data handling/state* (Container di Controller & Blade layout) dari *presentational components* (kartu dokter, status badge antrean, struk ringkasan kunjungan).
-
----
-
-## 🚀 Fitur Utama Modul Pasien & Antrean
-1. **Patient Portal (KLINIK-6)**: Dashboard antarmuka modern untuk memantau status antrean aktif dan riwayat kunjungan.
-2. **Profil & Rekam Medis (KLINIK-7)**: Memuat biodata pasien dan riwayat diagnosa serta catatan resep dokter terdahulu.
-3. **Booking Antrean Online (KLINIK-8)**: Reservasi jadwal periksa dokter secara online disertai cetak bukti booking/struk antrean (PDF).
-4. **Manajemen Antrean Real-time (KLINIK-9)**: Pemanggilan pasien dan perubahan status kunjungan (*menunggu*, *dikonfirmasi*, *selesai*, *dibatalkan*).
+### Fitur Lanjutan UAS (Baru)
+1. **Sistem Nomor Antrean Otomatis & Validasi Slot Bentrok** (`App\Services\QueueService`):
+   - Pembuatan nomor antrean harian otomatis (`A-001`, `A-002`, ...) secara transaksional (`lockForUpdate`).
+   - Nomor antrean tampil di riwayat booking, halaman struk, PDF struk, dan panel admin.
+   - Validasi bentrok jadwal dokter di backend (`BookingRequest`) dan pengecekan slot terisi secara real-time di frontend (`/patient/booking/slots`).
+2. **Live Queue Monitor Real-Time** (`/queue-monitor` & `/queue-monitor/data`):
+   - Layar monitor ruang tunggu dengan auto-refresh JSON setiap 5 detik.
+   - Tombol **Panggil / Panggil Ulang** pada panel admin untuk menyorot nomor antrean ke layar monitor.
+   - Perlindungan privasi (PII masking) pada tampilan publik (nama pasien disamarkan, NIK tidak pernah ditampilkan).
+3. **Redis Logging & Admin Log Viewer** (`/admin/logs`):
+   - Channel Monolog kustom `redis` (`App\Logging\CreateRedisLogger` + `App\Services\RedisLogService`).
+   - Mendukung **Upstash Redis REST API** (untuk Vercel Serverless) maupun **Redis TCP** (untuk lokal/Docker) dengan mekanisme fallback aman.
+   - Middleware `RequestActivityLogger` mencatat aktivitas mutasi data, slow request (>500ms), dan error 4xx/5xx, disertai penyensoran otomatis field sensitif (`password`, `nik`, `_token`).
+   - Halaman **Admin Redis Log Viewer** dengan filter level, pencarian, dan **Simulasi 3 Kasus Debugging** siap demo.
 
 ---
 
-## 💻 Panduan Instalasi Lokal
+## CI/CD (GitHub Actions)
 
-1. **Clone Repositori:**
-   ```bash
-   git clone https://github.com/faruqrais/SiKlinik.git
-   cd SiKlinik
-   ```
-
-2. **Install Dependensi:**
-   ```bash
-   composer install
-   npm install
-   ```
-
-3. **Konfigurasi Environment:**
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-4. **Migrasi & Seeding Database:**
-   ```bash
-   php artisan migrate --seed
-   ```
-
-5. **Jalankan Aplikasi:**
-   ```bash
-   npm run build
-   php artisan serve
-   ```
-   Akses di browser: `http://localhost:8000`
+Workflow berada pada [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) dengan 3 tahapan:
+1. **Lint**: Cek sintaks PHP (`php -l`) dan standar gaya kode menggunakan **Laravel Pint** (`php vendor/bin/pint --test`).
+2. **Build & Test**: Install dependensi Composer & NPM, build frontend Vite (`npm run build`), jalankan **PHPUnit Feature & Unit Tests** (`php artisan test`), serta verifikasi migrasi dan registrasi route.
+3. **Deploy to Vercel**: Otomatis mem-build dan deploy ke Vercel Production saat push ke branch `main` (jika secrets Vercel sudah dikonfigurasi).
 
 ---
 
-## 🐳 Kontainerisasi Docker (KLINIK-10)
+## Panduan Menjalankan Lokal
 
-Sesuai instruksi UTS Praktik POPL, aplikasi dikontainerisasi dengan penamaan tag berakhiran `-UTS`:
-
-### 1. Build & Tag Docker Image
 ```bash
-docker build -t raisulakram/siklinik:v1-UTS .
+# 1. Install dependensi
+composer install
+npm install
+
+# 2. Konfigurasi environment
+cp .env.example .env
+php artisan key:generate
+
+# 3. (Opsional) Jalankan Redis lokal via Docker untuk Redis Logging TCP
+docker compose up -d redis
+
+# 4. Migrasi & seeding data demo (termasuk antrean hari ini A-001 & A-002)
+php artisan migrate --seed
+
+# 5. Jalankan aplikasi & test
+php artisan test
+php artisan serve
 ```
 
-### 2. Menguji Run Kontainer Lokal
-```bash
-docker run -d -p 8000:8000 --name siklinik-app raisulakram/siklinik:v1-UTS
-```
-Verifikasi dengan membuka `http://localhost:8000` di web browser.
-
-### 3. Push ke Docker Hub Publik
-```bash
-docker login
-docker push raisulakram/siklinik:v1-UTS
-```
+### Akun Demo Default (Seeder)
+- **Admin**: `admin@siklinik.com` / `admin123`
+- **Pasien 1**: `andi@email.com` / `pasien123`
+- **Pasien 2**: `susi@email.com` / `pasien123`
 
 ---
-*UTS Praktik POPL - Semester 5*
+
+## Deployment Vercel & Presentasi UAS
+
+- **Konfigurasi Vercel**: `api/index.php`, `vercel.json`, `.vercelignore`
+- **Panduan Lengkap Deploy Vercel, Upstash Redis & Pembagian Commit Tim**: [docs/UAS_DEPLOYMENT_AND_COMMIT_GUIDE.md](docs/UAS_DEPLOYMENT_AND_COMMIT_GUIDE.md)
+- **Slide Presentasi UAS**: [docs/Presentasi_UAS_POPL_B_SiKlinik.pptx](docs/Presentasi_UAS_POPL_B_SiKlinik.pptx)
+- **Docker Hub (Rilis UTS)**: `raisulakram/siklinik:v1-UTS`

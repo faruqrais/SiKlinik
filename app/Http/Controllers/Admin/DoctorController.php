@@ -14,6 +14,7 @@ class DoctorController extends Controller
     public function index()
     {
         $doctors = Doctor::orderBy('name', 'asc')->paginate(10);
+
         return view('admin.doctors.index', compact('doctors'));
     }
 
@@ -42,6 +43,7 @@ class DoctorController extends Controller
     {
         // Load recent visits for this doctor
         $visits = $doctor->visits()->with('patient')->orderBy('visit_date', 'desc')->paginate(5);
+
         return view('admin.doctors.show', compact('doctor', 'visits'));
     }
 

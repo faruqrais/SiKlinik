@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Patient;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +19,11 @@ class RegisterController extends Controller
     {
         // Redirect if already logged in
         if (Auth::check()) {
-            return Auth::user()->role === 'admin' 
-                ? redirect('/admin/dashboard') 
+            return Auth::user()->role === 'admin'
+                ? redirect('/admin/dashboard')
                 : redirect('/patient/dashboard');
         }
+
         return view('auth.register');
     }
 
@@ -88,6 +89,7 @@ class RegisterController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->with('error', 'Terjadi kesalahan saat registrasi. Silakan coba lagi.')->withInput();
         }
     }

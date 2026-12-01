@@ -30,7 +30,7 @@ class VisitController extends Controller
     {
         $patients = Patient::orderBy('name', 'asc')->get();
         $doctors = Doctor::orderBy('name', 'asc')->get();
-        
+
         return view('admin.visits.create', compact('patients', 'doctors'));
     }
 
@@ -50,6 +50,7 @@ class VisitController extends Controller
     public function show(Visit $visit)
     {
         $visit->load(['patient', 'doctor']);
+
         return view('admin.visits.show', compact('visit'));
     }
 
@@ -60,7 +61,7 @@ class VisitController extends Controller
     {
         $patients = Patient::orderBy('name', 'asc')->get();
         $doctors = Doctor::orderBy('name', 'asc')->get();
-        
+
         return view('admin.visits.edit', compact('visit', 'patients', 'doctors'));
     }
 

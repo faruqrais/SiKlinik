@@ -17,6 +17,7 @@ class PatientController extends Controller
     public function index()
     {
         $patients = Patient::orderBy('name', 'asc')->paginate(10);
+
         return view('admin.patients.index', compact('patients'));
     }
 
@@ -55,11 +56,13 @@ class PatientController extends Controller
             ]);
 
             DB::commit();
+
             return redirect()->route('patients.index')->with('success', 'Data pasien berhasil ditambahkan.');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Gagal menambahkan data pasien: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Gagal menambahkan data pasien: '.$e->getMessage())->withInput();
         }
     }
 
@@ -71,7 +74,7 @@ class PatientController extends Controller
         // Load the patient's user account and historical visits
         $patient->load('user');
         $visits = $patient->visits()->with('doctor')->orderBy('visit_date', 'desc')->paginate(5);
-        
+
         return view('admin.patients.show', compact('patient', 'visits'));
     }
 
@@ -81,6 +84,7 @@ class PatientController extends Controller
     public function edit(Patient $patient)
     {
         $patient->load('user');
+
         return view('admin.patients.edit', compact('patient'));
     }
 
@@ -116,11 +120,13 @@ class PatientController extends Controller
             ]);
 
             DB::commit();
+
             return redirect()->route('patients.index')->with('success', 'Data pasien berhasil diperbarui.');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Gagal memperbarui data pasien: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Gagal memperbarui data pasien: '.$e->getMessage())->withInput();
         }
     }
 

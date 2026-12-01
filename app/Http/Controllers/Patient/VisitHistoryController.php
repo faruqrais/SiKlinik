@@ -14,8 +14,9 @@ class VisitHistoryController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             Auth::logout();
+
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 

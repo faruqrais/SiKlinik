@@ -17,8 +17,9 @@ class ProfileController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             Auth::logout();
+
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -33,15 +34,15 @@ class ProfileController extends Controller
         $user = Auth::user();
         $patient = $user->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             return back()->with('error', 'Profil pasien tidak ditemukan.');
         }
 
         // Validate details
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'nik' => ['required', 'digits:16', 'unique:patients,nik,' . $patient->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
+            'nik' => ['required', 'digits:16', 'unique:patients,nik,'.$patient->id],
             'birth_date' => ['required', 'date'],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string'],
@@ -92,7 +93,8 @@ class ProfileController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage())->withInput();
         }
     }
 }
