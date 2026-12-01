@@ -119,6 +119,12 @@
 
         <!-- Meta Info -->
         <table>
+            @if($booking->queue_number)
+            <tr>
+                <td>Nomor Antrean</td>
+                <td class="text-right font-bold" style="color: #0284c7; font-size: 13pt;">{{ $booking->queue_number }}</td>
+            </tr>
+            @endif
             <tr>
                 <td>Kode Booking</td>
                 <td class="text-right font-bold" style="color: #000;">{{ $booking->booking_code }}</td>

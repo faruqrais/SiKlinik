@@ -44,6 +44,17 @@
 </div>
 
 <!-- Main Form Wizard Container -->
+@if($errors->any())
+    <div class="mb-6 max-w-3xl p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
+        <div class="font-bold mb-1">Gagal memproses booking:</div>
+        <ul class="list-disc list-inside space-y-0.5">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden p-6 sm:p-8 max-w-3xl">
     <form id="booking-form" action="{{ route('patient.booking.store') }}" method="POST" class="flex flex-col gap-6">
         @csrf
@@ -113,6 +124,15 @@
                     <input type="time" name="booking_time" id="booking_time" required
                         class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm">
                 </div>
+            </div>
+
+            <!-- Booked Slots Warning Container (populated via safe DOM API) -->
+            <div id="booked-slots-panel" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                <div class="font-bold mb-1">Slot jam yang sudah terisi untuk dokter ini pada tanggal tersebut:</div>
+                <div id="booked-slots-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="slot-conflict-alert" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                Jam yang Anda pilih sudah terisi pasien lain. Silakan pilih jam kunjungan yang berbeda.
             </div>
         </div>
 

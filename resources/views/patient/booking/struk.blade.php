@@ -42,6 +42,13 @@
             BUKTI BOOKING KUNJUNGAN
         </div>
 
+        @if($booking->queue_number)
+            <div class="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+                <div class="text-[10px] font-sans font-bold uppercase tracking-widest text-blue-600">Nomor Antrean Anda</div>
+                <div class="text-3xl font-black tracking-wider text-blue-900 mt-0.5">{{ $booking->queue_number }}</div>
+            </div>
+        @endif
+
         <!-- Meta Info -->
         <div class="flex flex-col gap-1.5 text-xs text-slate-600 mb-4">
             <div class="flex justify-between">
@@ -118,7 +125,7 @@
                     <span class="font-semibold text-slate-800">
                         @php
                             $days = ['Sunday' => 'Minggu', 'Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu', 'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu'];
-                            $months = ['Jan' => 'Jun', 'Feb' => 'Feb', 'Mar' => 'Mar', 'Apr' => 'Apr', 'May' => 'Mei', 'Jun' => 'Jun', 'Jul' => 'Jul', 'Aug' => 'Agu', 'Sep' => 'Sep', 'Oct' => 'Okt', 'Nov' => 'Nov', 'Dec' => 'Des'];
+                            $months = ['Jan' => 'Jan', 'Feb' => 'Feb', 'Mar' => 'Mar', 'Apr' => 'Apr', 'May' => 'Mei', 'Jun' => 'Jun', 'Jul' => 'Jul', 'Aug' => 'Agu', 'Sep' => 'Sep', 'Oct' => 'Okt', 'Nov' => 'Nov', 'Dec' => 'Des'];
                             
                             $carbonDate = \Carbon\Carbon::parse($booking->booking_date);
                             $dayName = $days[$carbonDate->format('l')] ?? $carbonDate->format('l');

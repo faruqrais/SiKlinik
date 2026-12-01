@@ -39,7 +39,7 @@ class DoctorFeeSeeder extends Seeder
             }
 
             $doctor->update([
-                'consultation_fee' => $fee
+                'consultation_fee' => $fee,
             ]);
         }
     }

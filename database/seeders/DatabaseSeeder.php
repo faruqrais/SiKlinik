@@ -2,15 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Complaint;
 use App\Models\Doctor;
 use App\Models\Patient;
-use App\Models\Visit;
 use App\Models\Specialization;
-use App\Models\Complaint;
+use App\Models\User;
+use App\Models\Visit;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Carbon\Carbon;
 
 /**
  * Idempotent Database Seeder.
@@ -194,16 +194,57 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Visit 3: Today's visit (Patient 1 with Doctor 2)
-        Visit::firstOrCreate(
+        // Visit 3: Today's active called booking (Patient 1 with Doctor 2)
+        $complaintDemam = Complaint::where('name', 'Demam')->first();
+        $complaintSakitKepala = Complaint::where('name', 'Sakit Kepala')->first();
+        $todayStr = Carbon::today()->toDateString();
+        $todayCode = Carbon::today()->format('Ymd');
+
+        Visit::updateOrCreate(
             [
                 'patient_id' => $patient1->id,
                 'doctor_id' => $doctor2->id,
-                'visit_date' => Carbon::today()->toDateString(),
+                'visit_date' => $todayStr,
             ],
             [
-                'complaint' => 'Nyeri lambung parah (ulu hati perih) setelah mengonsumsi makanan ekstra pedas kemarin malam, disertai mual-mual.',
-                'diagnosis' => 'Gastritis Akut (Maag). Diresepkan antasida tablet kunyah sebelum makan (3x1) dan omeprazole kapsul 20mg sebelum sarapan pagi (1x1). Hindari makanan pedas dan asam.',
+                'complaint_id' => $complaintDemam?->id,
+                'complaint' => 'Nyeri lambung parah (ulu hati perih) disertai mual-mual.',
+                'diagnosis' => 'Gastritis Akut (Maag). Diresepkan antasida tablet kunyah sebelum makan (3x1) dan omeprazole kapsul 20mg sebelum sarapan pagi (1x1).',
+                'status' => 'dikonfirmasi',
+                'booking_date' => $todayStr,
+                'booking_time' => '09:00',
+                'booking_code' => "SKL-{$todayCode}-1001",
+                'queue_number' => 'A-001',
+                'queue_sequence' => 1,
+                'consultation_fee' => $doctor2->consultation_fee,
+                'admin_fee' => 5000,
+                'total_fee' => $doctor2->consultation_fee + 5000,
+                'payment_status' => 'sudah_bayar',
+                'called_at' => Carbon::now()->subMinutes(5),
+            ]
+        );
+
+        // Visit 4: Today's waiting booking (Patient 2 with Doctor 2)
+        Visit::updateOrCreate(
+            [
+                'booking_code' => "SKL-{$todayCode}-1002",
+            ],
+            [
+                'patient_id' => $patient2->id,
+                'doctor_id' => $doctor2->id,
+                'complaint_id' => $complaintSakitKepala?->id,
+                'visit_date' => $todayStr,
+                'complaint' => 'Sakit Kepala',
+                'diagnosis' => 'Menunggu diagnosa dokter.',
+                'status' => 'menunggu',
+                'booking_date' => $todayStr,
+                'booking_time' => '09:30',
+                'queue_number' => 'A-002',
+                'queue_sequence' => 2,
+                'consultation_fee' => $doctor2->consultation_fee,
+                'admin_fee' => 5000,
+                'total_fee' => $doctor2->consultation_fee + 5000,
+                'payment_status' => 'belum_bayar',
             ]
         );
     }

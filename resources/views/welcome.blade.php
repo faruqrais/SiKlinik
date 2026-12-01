@@ -20,6 +20,10 @@
 
         <!-- Navigation Buttons -->
         <div class="flex items-center gap-3">
+            <a href="{{ route('queue.monitor') }}" class="px-3.5 py-2 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition inline-flex items-center gap-1.5">
+                <i class="ti ti-device-tv"></i>
+                Monitor Antrean
+            </a>
             <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-blue-600 transition">
                 Masuk Portal
             </a>

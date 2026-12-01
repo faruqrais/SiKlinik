@@ -8,9 +8,16 @@
 
 @section('content')
 <!-- Page Header -->
-<div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Kelola Booking Kunjungan</h1>
-    <p class="text-sm text-slate-500">Konfirmasi jadwal pemeriksaan pasien, perbarui status booking, dan kelola alur kedatangan pasien.</p>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Kelola Booking &amp; Antrean Kunjungan</h1>
+        <p class="text-sm text-slate-500">Konfirmasi jadwal pemeriksaan pasien, panggil nomor antrean ke Live Monitor, dan kelola pembayaran.</p>
+    </div>
+    <a href="{{ route('queue.monitor') }}" target="_blank" rel="noopener noreferrer"
+       class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow transition shrink-0">
+        <i class="ti ti-device-tv"></i>
+        Buka Live Queue Monitor
+    </a>
 </div>
 
 <!-- Filters Panel -->
@@ -67,6 +74,7 @@
              <table class="w-full text-left text-sm text-slate-700">
                  <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                      <tr>
+                         <th class="px-6 py-3">No. Antrean</th>
                          <th class="px-6 py-3">Kode Booking</th>
                          <th class="px-6 py-3">Nama Pasien</th>
                          <th class="px-6 py-3">Keluhan</th>
@@ -81,6 +89,17 @@
                  <tbody class="divide-y divide-slate-100">
                      @foreach($bookings as $booking)
                          <tr class="hover:bg-slate-50 transition-colors">
+                             <!-- Queue Number -->
+                             <td class="px-6 py-4 whitespace-nowrap">
+                                 @if($booking->queue_number)
+                                     <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs font-extrabold">
+                                         {{ $booking->queue_number }}
+                                     </span>
+                                 @else
+                                     <span class="text-xs text-slate-400">-</span>
+                                 @endif
+                             </td>
+
                              <!-- Booking Code -->
                              <td class="px-6 py-4 whitespace-nowrap font-mono text-xs font-bold text-slate-800">
                                  {{ $booking->booking_code ?? '-' }}
@@ -143,8 +162,16 @@
                              <!-- Action status & Payment status togglers -->
                              <td class="px-6 py-4 whitespace-nowrap text-center">
                                  <div class="flex items-center justify-center gap-1.5">
-                                     <!-- Confirm Status -->
+                                     <!-- Call / Confirm Status -->
                                      @if($booking->status === 'menunggu')
+                                         <form action="{{ route('admin.bookings.call', $booking->id) }}" method="POST" class="inline">
+                                             @csrf
+                                             @method('PATCH')
+                                             <button type="submit" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition" title="Panggil ke Live Monitor">
+                                                 Panggil
+                                             </button>
+                                         </form>
+
                                          <form action="{{ route('admin.bookings.update_status', $booking->id) }}" method="POST" class="inline">
                                              @csrf
                                              @method('PATCH')
@@ -164,6 +191,15 @@
                                              </button>
                                          </form>
                                      @elseif($booking->status === 'dikonfirmasi')
+                                         <!-- Recall into Live Monitor -->
+                                         <form action="{{ route('admin.bookings.call', $booking->id) }}" method="POST" class="inline">
+                                             @csrf
+                                             @method('PATCH')
+                                             <button type="submit" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-lg transition" title="Panggil Ulang">
+                                                 Panggil Ulang
+                                             </button>
+                                         </form>
+
                                          <!-- Complete Status -->
                                          <form action="{{ route('admin.bookings.update_status', $booking->id) }}" method="POST" class="inline">
                                              @csrf

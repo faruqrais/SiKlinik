@@ -38,6 +38,7 @@
                  <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                      <tr>
                          <th class="px-6 py-3 text-center">No</th>
+                         <th class="px-6 py-3">No. Antrean</th>
                          <th class="px-6 py-3">Kode Booking</th>
                          <th class="px-6 py-3">Keluhan</th>
                          <th class="px-6 py-3">Dokter</th>
@@ -54,6 +55,17 @@
                              <!-- Numbering -->
                              <td class="px-6 py-4 whitespace-nowrap text-center font-semibold text-slate-500">
                                  {{ $bookings->firstItem() + $index }}
+                             </td>
+
+                             <!-- Queue Number -->
+                             <td class="px-6 py-4 whitespace-nowrap">
+                                 @if($booking->queue_number)
+                                     <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-xs font-extrabold">
+                                         {{ $booking->queue_number }}
+                                     </span>
+                                 @else
+                                     <span class="text-xs text-slate-400">-</span>
+                                 @endif
                              </td>
                              
                              <!-- Booking Code -->

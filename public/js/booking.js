@@ -19,6 +19,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const bookingDateInput = document.getElementById('booking_date');
     const bookingTimeInput = document.getElementById('booking_time');
+    const bookedSlotsPanel = document.getElementById('booked-slots-panel');
+    const bookedSlotsList = document.getElementById('booked-slots-list');
+    const slotConflictAlert = document.getElementById('slot-conflict-alert');
+    let currentBookedSlots = [];
+
+    function renderBookedSlots(slots) {
+        if (!bookedSlotsPanel || !bookedSlotsList) return;
+        bookedSlotsList.replaceChildren();
+
+        if (!Array.isArray(slots) || slots.length === 0) {
+            bookedSlotsPanel.classList.add('hidden');
+            return;
+        }
+
+        slots.forEach((slot) => {
+            const badge = document.createElement('span');
+            badge.className = 'px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono font-bold';
+            badge.textContent = `${slot} WIB`;
+            bookedSlotsList.appendChild(badge);
+        });
+        bookedSlotsPanel.classList.remove('hidden');
+    }
+
+    function checkSelectedSlotConflict() {
+        if (!slotConflictAlert || !bookingTimeInput) return false;
+        const chosen = (bookingTimeInput.value || '').slice(0, 5);
+        const hasConflict = chosen !== '' && currentBookedSlots.includes(chosen);
+        slotConflictAlert.classList.toggle('hidden', !hasConflict);
+        return hasConflict;
+    }
+
+    async function loadBookedSlots() {
+        if (!doctorIdInput || !bookingDateInput) return;
+        const doctorId = doctorIdInput.value;
+        const bookingDate = bookingDateInput.value;
+
+        if (!doctorId || !bookingDate) {
+            currentBookedSlots = [];
+            renderBookedSlots([]);
+            checkSelectedSlotConflict();
+            return;
+        }
+
+        try {
+            const params = new URLSearchParams({
+                doctor_id: doctorId,
+                booking_date: bookingDate,
+            });
+            const res = await fetch(`/patient/booking/slots?${params.toString()}`, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            currentBookedSlots = Array.isArray(data.booked_slots) ? data.booked_slots : [];
+            renderBookedSlots(currentBookedSlots);
+            checkSelectedSlotConflict();
+        } catch (_err) {
+            currentBookedSlots = [];
+        }
+    }
+
+    if (bookingDateInput) {
+        bookingDateInput.addEventListener('change', loadBookedSlots);
+    }
+    if (bookingTimeInput) {
+        bookingTimeInput.addEventListener('change', checkSelectedSlotConflict);
+        bookingTimeInput.addEventListener('input', checkSelectedSlotConflict);
+    }
 
     // Summary Elements
     const summaryComplaint = document.getElementById('summary-complaint');
@@ -227,6 +295,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (selectedDate < today) {
                 alert('Tanggal kunjungan tidak boleh di masa lalu.');
+                return false;
+            }
+
+            if (checkSelectedSlotConflict()) {
                 return false;
             }
         }

@@ -26,10 +26,14 @@ class Visit extends Model
         'booking_date',
         'booking_time',
         'booking_code',
+        'queue_number',
+        'queue_sequence',
         'consultation_fee',
         'admin_fee',
         'total_fee',
         'payment_status',
+        'called_at',
+        'completed_at',
     ];
 
     /**
@@ -48,6 +52,8 @@ class Visit extends Model
     protected $casts = [
         'visit_date' => 'date',
         'booking_date' => 'date',
+        'called_at' => 'datetime',
+        'completed_at' => 'datetime',
     ];
 
     /**
