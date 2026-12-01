@@ -42,7 +42,7 @@
 </header>
 
 <div id="queue-monitor-root"
-     data-endpoint="{{ route('queue.monitor.data', ['date' => $snapshot['date']]) }}"
+     data-endpoint="{{ route('queue.monitor.data', ['date' => $snapshot['date']], false) }}"
      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
     <!-- Date & Summary Stats -->
@@ -52,14 +52,23 @@
                 Monitor Antrean Klinik Real-Time
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                Tanggal Layanan: <span id="queue-date-label" class="font-semibold text-slate-700">{{ $snapshot['date_formatted'] }}</span>
+                Tanggal Layanan: <span id="queue-date-label" class="font-semibold text-slate-700">{{ $snapshot['date_formatted'] }}</span> (WIB)
             </p>
         </div>
-        <button type="button" id="manual-refresh-btn"
-                class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl shadow-sm transition self-start sm:self-auto">
-            <i class="ti ti-refresh"></i>
-            Segarkan Sekarang
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <form action="{{ route('queue.monitor') }}" method="GET" class="flex items-center gap-2">
+                <input type="date" name="date" value="{{ $snapshot['date'] }}"
+                       class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 focus:border-blue-500 focus:outline-none">
+                <button type="submit" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                    Pilih Tanggal
+                </button>
+            </form>
+            <button type="button" id="manual-refresh-btn"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl shadow-sm transition">
+                <i class="ti ti-refresh"></i>
+                Segarkan
+            </button>
+        </div>
     </div>
 
     <!-- Summary Cards -->
