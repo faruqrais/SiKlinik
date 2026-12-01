@@ -1,57 +1,35 @@
-# SiKlinik — Sistem Informasi Manajemen Klinik, Live Queue & Redis Logging
+# SiKlinik Backend — API & Sistem Informasi Manajemen Klinik
 
-Repositori ini menggunakan struktur **terpisah antara `frontend/` dan `backend/`**:
-
-- **`backend/`**: Aplikasi **Laravel 12** (REST API `/api/v1/*`, Admin Panel, Antrean Otomatis, Live Queue Monitor, Redis Logging, PDF Struk, & PHPUnit Tests).
-- **`frontend/`**: Aplikasi **Vite** mandiri (Live Queue Monitor, Direktori Dokter & Tarif, Login Pasien, & Booking Online) yang berkomunikasi ke backend melalui environment variable `VITE_API_BASE_URL`.
+Repositori ini merupakan **Backend Laravel 12** untuk **SiKlinik** (melanjutkan pengembangan dari UTS hingga UAS Praktikum POPL B).
+Untuk **Frontend terpisah (Vite)**, berada pada folder/repositori `siklinik-frontend` yang berkomunikasi dengan backend ini melalui `/api/v1/*`.
 
 ---
 
-## Konfigurasi Environment (Lokal & Deployment Terpisah)
+## Fitur Utama (UTS -> UAS)
 
-### 1. Backend (`backend/.env.example`)
-Saat deploy **backend** (Vercel / Railway), atur environment variable berikut:
+- **Admin Panel & Patient Portal**: Autentikasi & RBAC (`admin`/`patient`), CRUD Dokter (dengan kategori spesialisasi & tarif dinamis), Pasien, Rekam Medis Kunjungan, serta Booking & Struk PDF.
+- **Nomor Antrean Otomatis & Validasi Jadwal**: Nomor antrean harian (`A-001`, ...), validasi jadwal praktek dokter, dan anti-bentrok slot.
+- **Live Queue Monitor (`/queue-monitor`)**: Monitor antrean real-time dengan auto-refresh 5 detik & masking PII.
+- **Redis Logging (`/admin/logs`)**: Custom Monolog channel `redis` (`Upstash REST` / `Redis TCP`) + simulasi 3 kasus debugging.
+- **REST API (`/api/v1/*`) & CORS**: Siap diakses oleh repo Frontend terpisah.
+
+---
+
+## Konfigurasi Environment Deployment (`.env`)
+
+Saat deploy Backend ke **Vercel** (`vercel.json` + `api/index.php`), atur Environment Variables berikut:
 ```env
 APP_URL=https://siklinik-backend.vercel.app
 FRONTEND_URL=https://siklinik-frontend.vercel.app
 UPSTASH_REDIS_REST_URL=https://...upstash.io
 UPSTASH_REDIS_REST_TOKEN=...
 ```
-> `FRONTEND_URL` mengizinkan CORS dari domain frontend (bisa diisi lebih dari satu dipisahkan koma).
-
-### 2. Frontend (`frontend/.env.example`)
-Saat deploy **frontend** (Vercel / Netlify, set **Root Directory** = `frontend`), atur environment variable berikut:
-```env
-VITE_API_BASE_URL=https://siklinik-backend.vercel.app/api/v1
-VITE_BACKEND_URL=https://siklinik-backend.vercel.app
-```
+> `FRONTEND_URL` digunakan oleh `config/cors.php` agar domain Frontend diizinkan mengakses `/api/v1/*`.
 
 ---
 
-## Menjalankan Secara Lokal
-
-### Terminal 1 — Jalankan Backend (`http://127.0.0.1:8000`)
-```bash
-cd backend
-cp .env.example .env
-composer install
-php artisan key:generate
-php artisan migrate --seed
-php artisan serve
-```
-
-### Terminal 2 — Jalankan Frontend (`http://127.0.0.1:5173`)
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
-
----
-
-## Endpoint API Backend (`/api/v1`)
-- `GET /api/v1/health` — Cek koneksi frontend ke backend
+## Endpoint API (`/api/v1`)
+- `GET /api/v1/health` — Cek status koneksi backend
 - `GET /api/v1/queue-monitor` — Data antrean real-time (PII-masked)
 - `GET /api/v1/complaints` — Daftar keluhan
 - `GET /api/v1/doctors` — Daftar dokter, jadwal & tarif
@@ -62,8 +40,12 @@ npm run dev
 
 ---
 
-## CI/CD & Pengujian
-Workflow [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) menjalankan:
-1. **Lint (`backend/`)**: `php -l` & `php vendor/bin/pint --test`
-2. **Build & Test**: Build Vite `backend/` & `frontend/`, lalu jalankan `php artisan test`
-3. **Deploy**: Deploy production ke Vercel pada branch `main`
+## Menjalankan Lokal & Testing
+```bash
+cp .env.example .env
+composer install
+php artisan key:generate
+php artisan migrate --seed
+php artisan test
+php artisan serve
+```
