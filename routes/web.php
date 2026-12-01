@@ -1,17 +1,17 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Admin\BookingManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\PatientController;
 use App\Http\Controllers\Admin\VisitController;
-use App\Http\Controllers\Admin\BookingManagementController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboard;
 use App\Http\Controllers\Patient\ProfileController;
 use App\Http\Controllers\Patient\VisitHistoryController;
-use App\Http\Controllers\Patient\BookingController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,8 +25,10 @@ Route::get('/', function () {
         if (auth()->user()->role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
+
         return redirect()->route('patient.dashboard');
     }
+
     return view('welcome');
 });
 
@@ -45,7 +47,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // Admin Dashboard
     Route::get('/dashboard', [AdminDashboard::class, 'index'])->name('admin.dashboard');
-    
+
     // CRUD Resources (using Route::resource)
     Route::resource('doctors', DoctorController::class);
     Route::resource('patients', PatientController::class);
@@ -61,11 +63,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
 Route::middleware(['auth', 'role:patient'])->prefix('patient')->group(function () {
     // Patient Dashboard
     Route::get('/dashboard', [PatientDashboard::class, 'index'])->name('patient.dashboard');
-    
+
     // Patient Profile Update
     Route::get('/profile', [ProfileController::class, 'edit'])->name('patient.profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('patient.profile.update');
-    
+
     // Read-only visit logs
     Route::get('/visits', [VisitHistoryController::class, 'index'])->name('patient.visits.index');
 
@@ -78,5 +80,3 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->group(function (
     Route::get('/booking/{booking_code}/struk', [BookingController::class, 'struk'])->name('patient.booking.struk');
     Route::get('/booking/{booking_code}/download-pdf', [BookingController::class, 'downloadPdf'])->name('patient.booking.download_pdf');
 });
-
-

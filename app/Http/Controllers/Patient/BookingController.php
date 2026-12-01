@@ -7,6 +7,7 @@ use App\Http\Requests\BookingRequest;
 use App\Models\Complaint;
 use App\Models\Doctor;
 use App\Models\Visit;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,8 +20,9 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             Auth::logout();
+
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -38,13 +40,13 @@ class BookingController extends Controller
     {
         $complaintId = $request->query('complaint_id');
 
-        if (!$complaintId) {
+        if (! $complaintId) {
             return response()->json(['doctors' => []]);
         }
 
         $complaint = Complaint::find($complaintId);
 
-        if (!$complaint) {
+        if (! $complaint) {
             return response()->json(['doctors' => []]);
         }
 
@@ -61,7 +63,7 @@ class BookingController extends Controller
                 'specialization' => $doctor->specialization, // original string specialization
                 'schedule' => $doctor->schedule,
                 'consultation_fee' => $doctor->consultation_fee,
-                'consultation_fee_formatted' => 'Rp ' . number_format($doctor->consultation_fee, 0, ',', '.'),
+                'consultation_fee_formatted' => 'Rp '.number_format($doctor->consultation_fee, 0, ',', '.'),
             ];
         });
 
@@ -75,7 +77,7 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -123,8 +125,9 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             Auth::logout();
+
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -147,7 +150,7 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -177,7 +180,7 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -198,7 +201,7 @@ class BookingController extends Controller
     {
         $patient = Auth::user()->patient;
 
-        if (!$patient) {
+        if (! $patient) {
             return redirect()->route('login')->with('error', 'Profil pasien tidak ditemukan.');
         }
 
@@ -209,7 +212,7 @@ class BookingController extends Controller
             ->firstOrFail();
 
         // Render PDF view using barryvdh/laravel-dompdf
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('patient.booking.struk_pdf', compact('booking'))
+        $pdf = Pdf::loadView('patient.booking.struk_pdf', compact('booking'))
             ->setPaper('a5', 'portrait');
 
         return $pdf->download("Struk-Booking-{$bookingCode}.pdf");

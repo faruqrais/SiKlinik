@@ -62,8 +62,8 @@ class BookingManagementController extends Controller
             'dibatalkan' => [],
         ];
 
-        if (!in_array($newStatus, $allowedTransitions[$oldStatus] ?? [], true)) {
-            return back()->with('error', 'Perubahan status dari "' . $oldStatus . '" ke "' . $newStatus . '" tidak diizinkan.');
+        if (! in_array($newStatus, $allowedTransitions[$oldStatus] ?? [], true)) {
+            return back()->with('error', 'Perubahan status dari "'.$oldStatus.'" ke "'.$newStatus.'" tidak diizinkan.');
         }
 
         // Perform status update
@@ -78,7 +78,7 @@ class BookingManagementController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Status booking #' . $id . ' berhasil diubah dari "' . $oldStatus . '" menjadi "' . $newStatus . '".');
+        return back()->with('success', 'Status booking #'.$id.' berhasil diubah dari "'.$oldStatus.'" menjadi "'.$newStatus.'".');
     }
 
     /**
@@ -102,6 +102,6 @@ class BookingManagementController extends Controller
             'payment_status' => 'sudah_bayar',
         ]);
 
-        return back()->with('success', 'Pembayaran untuk booking ' . ($booking->booking_code ?? '#' . $booking->id) . ' berhasil dikonfirmasi (Sudah Bayar).');
+        return back()->with('success', 'Pembayaran untuk booking '.($booking->booking_code ?? '#'.$booking->id).' berhasil dikonfirmasi (Sudah Bayar).');
     }
 }
