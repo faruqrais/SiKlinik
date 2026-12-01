@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\CreateRedisLogger;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -125,6 +126,12 @@ return [
 
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
+        ],
+
+        'redis' => [
+            'driver' => 'custom',
+            'via' => CreateRedisLogger::class,
+            'level' => env('LOG_LEVEL', 'debug'),
         ],
 
     ],

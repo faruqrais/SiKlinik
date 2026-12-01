@@ -129,6 +129,18 @@
                     </svg>
                     Kelola Booking
                 </a>
+
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 mt-4 mb-1">Monitoring &amp; DevOps</p>
+
+                <a href="{{ route('queue.monitor') }}" target="_blank" rel="noopener noreferrer" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i class="ti ti-device-tv text-lg shrink-0"></i>
+                    Live Queue Monitor
+                </a>
+
+                <a href="{{ route('admin.logs.index') }}" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ Request::is('admin/logs*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                    <i class="ti ti-activity-heartbeat text-lg shrink-0"></i>
+                    Redis Log Viewer
+                </a>
             </div>
 
             <!-- Footer Badge -->

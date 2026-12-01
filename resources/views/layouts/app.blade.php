@@ -130,6 +130,11 @@
                     </svg>
                     Riwayat Booking
                 </a>
+
+                <a href="{{ route('queue.monitor') }}" target="_blank" rel="noopener noreferrer" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i class="ti ti-device-tv text-lg shrink-0"></i>
+                    Live Monitor Antrean
+                </a>
             </div>
 
             <!-- Footer Badge -->

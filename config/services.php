@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'upstash_redis' => [
+        'url' => env('UPSTASH_REDIS_REST_URL'),
+        'token' => env('UPSTASH_REDIS_REST_TOKEN'),
+    ],
+
+    'redis_log' => [
+        'key' => env('REDIS_LOG_KEY', 'siklinik:logs'),
+        'max_items' => env('REDIS_LOG_MAX_ITEMS', 500),
+    ],
+
 ];

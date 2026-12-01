@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class LoginController extends Controller
 {
@@ -13,10 +14,10 @@ class LoginController extends Controller
      */
     public function showLoginForm()
     {
-        // Redirect if already logged in
         if (Auth::check()) {
             return $this->redirectBasedOnRole(Auth::user());
         }
+
         return view('auth.login');
     }
 
@@ -25,7 +26,6 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {
-        // Validate credentials input
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
@@ -37,15 +37,27 @@ class LoginController extends Controller
 
         $remember = $request->has('remember');
 
-        // Attempt login
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
-            
+
             $user = Auth::user();
-            return $this->redirectBasedOnRole($user)->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+            Log::channel('redis')->info('auth.login_success', [
+                'user_id' => $user->id,
+                'role' => $user->role,
+                'ip' => $request->ip(),
+            ]);
+
+            return $this->redirectBasedOnRole($user)->with('success', 'Selamat datang kembali, '.$user->name.'!');
         }
 
-        // Return with validation errors if login failed
+        // Security: never log submitted password or raw credentials
+        Log::channel('redis')->warning('auth.login_failed', [
+            'email_domain' => str_contains($credentials['email'], '@')
+                ? explode('@', $credentials['email'])[1]
+                : 'invalid',
+            'ip' => $request->ip(),
+        ]);
+
         return back()->withErrors([
             'email' => 'Email atau password salah.',
         ])->onlyInput('email');
@@ -56,10 +68,16 @@ class LoginController extends Controller
      */
     public function logout(Request $request)
     {
+        $userId = Auth::id();
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Log::channel('redis')->info('auth.logout', [
+            'user_id' => $userId,
+            'ip' => $request->ip(),
+        ]);
 
         return redirect()->route('login')->with('success', 'Anda telah berhasil logout.');
     }
