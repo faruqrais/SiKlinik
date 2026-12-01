@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Visit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 
 class BookingManagementController extends Controller
 {
@@ -16,54 +14,27 @@ class BookingManagementController extends Controller
     public function index(Request $request)
     {
         $query = Visit::with(['patient', 'doctor', 'complaint'])
-            ->whereNotNull('booking_date');
+            ->whereNotNull('booking_date'); // only show visits that were booked
 
+        // Filter by status
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
+        // Filter by date
         if ($request->filled('date')) {
             $query->whereDate('booking_date', $request->date);
         }
 
+        // Retrieve paginated bookings
         $bookings = $query->orderBy('booking_date', 'desc')
-            ->orderBy('queue_sequence', 'asc')
             ->orderBy('booking_time', 'desc')
             ->paginate(15);
 
+        // Keep filter inputs in pagination links
         $bookings->appends($request->all());
 
         return view('admin.bookings.index', compact('bookings'));
-    }
-
-    /**
-     * Call a queued patient into the Live Queue Monitor spotlight.
-     * Route: PATCH /admin/bookings/{id}/call
-     */
-    public function callQueue($id)
-    {
-        $booking = Visit::findOrFail($id);
-
-        if (! in_array($booking->status, ['menunggu', 'dikonfirmasi'], true)) {
-            return back()->with('error', 'Hanya antrean berstatus menunggu atau dikonfirmasi yang dapat dipanggil.');
-        }
-
-        $booking->update([
-            'status' => 'dikonfirmasi',
-            'called_at' => now(),
-        ]);
-
-        Log::channel('redis')->info('queue.called', [
-            'admin_id' => Auth::id(),
-            'visit_id' => $booking->id,
-            'booking_code' => $booking->booking_code,
-            'queue_number' => $booking->queue_number,
-            'doctor_id' => $booking->doctor_id,
-        ]);
-
-        $label = $booking->queue_number ?: ($booking->booking_code ?? '#'.$booking->id);
-
-        return back()->with('success', "Antrean {$label} berhasil dipanggil ke Live Queue Monitor.");
     }
 
     /**
@@ -83,31 +54,31 @@ class BookingManagementController extends Controller
         $oldStatus = $booking->status;
         $newStatus = $request->status;
 
-        $updatePayload = ['status' => $newStatus];
+        // Enforce valid status transitions
+        $allowedTransitions = [
+            'menunggu' => ['dikonfirmasi', 'dibatalkan'],
+            'dikonfirmasi' => ['selesai', 'dibatalkan'],
+            'selesai' => [],
+            'dibatalkan' => [],
+        ];
 
-        if ($newStatus === 'dikonfirmasi' && ! $booking->called_at) {
-            $updatePayload['called_at'] = now();
+        if (!in_array($newStatus, $allowedTransitions[$oldStatus] ?? [], true)) {
+            return back()->with('error', 'Perubahan status dari "' . $oldStatus . '" ke "' . $newStatus . '" tidak diizinkan.');
         }
 
-        if ($newStatus === 'selesai') {
-            $updatePayload['completed_at'] = now();
-            if ($booking->diagnosis === 'Menunggu diagnosa dokter.') {
-                $updatePayload['diagnosis'] = 'Pemeriksaan selesai. (Silakan perbarui diagnosis detail di Rekam Medis Kunjungan)';
-            }
-        }
-
-        $booking->update($updatePayload);
-
-        Log::channel('redis')->info('queue.status_updated', [
-            'admin_id' => Auth::id(),
-            'visit_id' => $booking->id,
-            'booking_code' => $booking->booking_code,
-            'queue_number' => $booking->queue_number,
-            'old_status' => $oldStatus,
-            'new_status' => $newStatus,
+        // Perform status update
+        $booking->update([
+            'status' => $newStatus,
         ]);
 
-        return back()->with('success', 'Status booking #'.$id.' berhasil diubah dari "'.$oldStatus.'" menjadi "'.$newStatus.'".');
+        // If booking status transitions to "selesai", let's update diagnosis text if default is still active
+        if ($newStatus === 'selesai' && $booking->diagnosis === 'Menunggu diagnosa dokter.') {
+            $booking->update([
+                'diagnosis' => 'Pemeriksaan selesai. (Silakan perbarui diagnosis detail di Rekam Medis Kunjungan)',
+            ]);
+        }
+
+        return back()->with('success', 'Status booking #' . $id . ' berhasil diubah dari "' . $oldStatus . '" menjadi "' . $newStatus . '".');
     }
 
     /**
@@ -118,18 +89,19 @@ class BookingManagementController extends Controller
     {
         $booking = Visit::findOrFail($id);
 
+        if ($booking->status === 'dibatalkan') {
+            return back()->with('error', 'Booking yang sudah dibatalkan tidak dapat ditandai sudah bayar.');
+        }
+
+        if ($booking->payment_status === 'sudah_bayar') {
+            return back()->with('error', 'Pembayaran untuk booking ini sudah dikonfirmasi sebelumnya.');
+        }
+
+        // Update payment status
         $booking->update([
             'payment_status' => 'sudah_bayar',
         ]);
 
-        Log::channel('redis')->info('payment.confirmed', [
-            'admin_id' => Auth::id(),
-            'visit_id' => $booking->id,
-            'booking_code' => $booking->booking_code,
-            'queue_number' => $booking->queue_number,
-            'total_fee' => $booking->total_fee,
-        ]);
-
-        return back()->with('success', 'Pembayaran untuk booking '.($booking->booking_code ?? '#'.$booking->id).' berhasil dikonfirmasi (Sudah Bayar).');
+        return back()->with('success', 'Pembayaran untuk booking ' . ($booking->booking_code ?? '#' . $booking->id) . ' berhasil dikonfirmasi (Sudah Bayar).');
     }
 }
