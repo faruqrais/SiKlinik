@@ -1,14 +1,15 @@
 services:
-  app:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: siklinik-app
+    container_name: siklinik-backend
     ports:
       - "8000:8000"
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
+      FRONTEND_URL: "http://localhost:5173,http://127.0.0.1:5173"
       LOG_CHANNEL: stack
       LOG_STACK: single,redis
       REDIS_HOST: redis
@@ -16,6 +17,21 @@ services:
       REDIS_LOG_KEY: siklinik:logs
     depends_on:
       - redis
+
+  frontend:
+    image: node:20-alpine
+    container_name: siklinik-frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://127.0.0.1:8000/api/v1
+      VITE_BACKEND_URL: http://127.0.0.1:8000
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    depends_on:
+      - backend
 
   redis:
     image: redis:7-alpine
