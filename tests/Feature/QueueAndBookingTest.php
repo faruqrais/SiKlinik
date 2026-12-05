@@ -76,7 +76,11 @@ class QueueAndBookingTest extends TestCase
     public function test_patient_booking_generates_sequential_queue_numbers_and_blocks_conflicts(): void
     {
         $f = $this->createClinicFixtures();
-        $date = now()->addDay()->toDateString();
+        $bookingDate = now()->addDay();
+        while ($bookingDate->isWeekend()) {
+            $bookingDate->addDay();
+        }
+        $date = $bookingDate->toDateString();
 
         // Patient 1 books 09:00 -> receives A-001
         $response1 = $this->actingAs($f['patientUser1'])->post(route('patient.booking.store'), [
