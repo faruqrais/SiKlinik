@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SiKlinik - Booking Portal Form Wizard and AJAX Filters
  * Controls step navigations, dynamically loads doctors, and populates booking summaries.
  */
@@ -22,7 +22,51 @@ document.addEventListener('DOMContentLoaded', () => {
     const bookedSlotsPanel = document.getElementById('booked-slots-panel');
     const bookedSlotsList = document.getElementById('booked-slots-list');
     const slotConflictAlert = document.getElementById('slot-conflict-alert');
+
+    // In-app modal
+    const bookingAlertModal = document.getElementById('booking-alert-modal');
+    const bookingAlertMessage = document.getElementById('booking-alert-message');
+    const bookingAlertScheduleBox = document.getElementById('booking-alert-schedule-box');
+    const bookingAlertScheduleText = document.getElementById('booking-alert-schedule-text');
+    const bookingAlertCloseBtn = document.getElementById('booking-alert-close-btn');
+
     let currentBookedSlots = [];
+    let slotValidationState = { ok: false, message: '', field: null, schedule: '', key: '' };
+    let slotValidationTimer = null;
+    let slotValidationRequestId = 0;
+
+    function showBookingAlert(message, schedule = '') {
+        if (!bookingAlertModal || !bookingAlertMessage) {
+            alert(message);
+            return;
+        }
+        bookingAlertMessage.textContent = message;
+        if (bookingAlertScheduleBox && bookingAlertScheduleText) {
+            if (schedule) {
+                bookingAlertScheduleText.textContent = schedule;
+                bookingAlertScheduleBox.classList.remove('hidden');
+            } else {
+                bookingAlertScheduleText.textContent = '';
+                bookingAlertScheduleBox.classList.add('hidden');
+            }
+        }
+        bookingAlertModal.classList.remove('hidden');
+        bookingAlertCloseBtn?.focus();
+    }
+
+    function hideBookingAlert() {
+        bookingAlertModal?.classList.add('hidden');
+    }
+
+    bookingAlertCloseBtn?.addEventListener('click', hideBookingAlert);
+    bookingAlertModal?.addEventListener('click', (e) => {
+        if (e.target === bookingAlertModal) hideBookingAlert();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && bookingAlertModal && !bookingAlertModal.classList.contains('hidden')) {
+            hideBookingAlert();
+        }
+    });
 
     function renderBookedSlots(slots) {
         if (!bookedSlotsPanel || !bookedSlotsList) return;
@@ -42,12 +86,31 @@ document.addEventListener('DOMContentLoaded', () => {
         bookedSlotsPanel.classList.remove('hidden');
     }
 
+    function setSlotConflictMessage(message, show) {
+        if (!slotConflictAlert) return;
+        slotConflictAlert.textContent = message || 'Jam yang Anda pilih tidak tersedia. Silakan pilih waktu lain.';
+        slotConflictAlert.classList.toggle('hidden', !show);
+    }
+
     function checkSelectedSlotConflict() {
-        if (!slotConflictAlert || !bookingTimeInput) return false;
+        if (!bookingTimeInput) return false;
         const chosen = (bookingTimeInput.value || '').slice(0, 5);
         const hasConflict = chosen !== '' && currentBookedSlots.includes(chosen);
-        slotConflictAlert.classList.toggle('hidden', !hasConflict);
+        if (hasConflict) {
+            setSlotConflictMessage('Jam yang Anda pilih sudah terisi pasien lain. Silakan pilih jam kunjungan yang berbeda.', true);
+        } else if (slotValidationState.ok || !slotValidationState.message) {
+            setSlotConflictMessage('', false);
+        }
         return hasConflict;
+    }
+
+    function getSlotSelectionKey() {
+        return `${doctorIdInput?.value || ''}|${bookingDateInput?.value || ''}|${(bookingTimeInput?.value || '').slice(0, 5)}`;
+    }
+
+    function resetSlotValidation() {
+        slotValidationState = { ok: false, message: '', field: null, schedule: '', key: '' };
+        setSlotConflictMessage('', false);
     }
 
     async function loadBookedSlots() {
@@ -63,10 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const params = new URLSearchParams({
-                doctor_id: doctorId,
-                booking_date: bookingDate,
-            });
+            const params = new URLSearchParams({ doctor_id: doctorId, booking_date: bookingDate });
             const res = await fetch(`/patient/booking/slots?${params.toString()}`, {
                 headers: { Accept: 'application/json' },
             });
@@ -80,12 +140,119 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function validateSelectedSlot({ showAlert = false } = {}) {
+        const doctorId = doctorIdInput?.value;
+        const bookingDate = bookingDateInput?.value;
+        const bookingTime = (bookingTimeInput?.value || '').slice(0, 5);
+
+        if (!doctorId || !bookingDate || !bookingTime) {
+            resetSlotValidation();
+            return { ok: false, message: 'Lengkapi tanggal dan jam kunjungan.', field: !bookingDate ? 'booking_date' : 'booking_time' };
+        }
+
+        const selectedDate = new Date(bookingDate);
+        selectedDate.setHours(0, 0, 0, 0);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (selectedDate < today) {
+            const result = { ok: false, message: 'Tanggal kunjungan tidak boleh di masa lalu.', field: 'booking_date', schedule: selectedDoctorData.schedule };
+            slotValidationState = { ...result, key: getSlotSelectionKey() };
+            setSlotConflictMessage(result.message, true);
+            if (showAlert) showBookingAlert(result.message, result.schedule);
+            return result;
+        }
+
+        if (currentBookedSlots.includes(bookingTime)) {
+            const result = { ok: false, message: 'Jam yang Anda pilih sudah terisi pasien lain. Silakan pilih jam kunjungan yang berbeda.', field: 'booking_time', schedule: selectedDoctorData.schedule };
+            slotValidationState = { ...result, key: getSlotSelectionKey() };
+            setSlotConflictMessage(result.message, true);
+            if (showAlert) showBookingAlert(result.message, result.schedule);
+            return result;
+        }
+
+        const requestId = ++slotValidationRequestId;
+        const key = getSlotSelectionKey();
+        try {
+            const params = new URLSearchParams({ doctor_id: doctorId, booking_date: bookingDate, booking_time: bookingTime });
+            const res = await fetch(`/patient/booking/validate-slot?${params.toString()}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await res.json().catch(() => null);
+            if (requestId !== slotValidationRequestId) return slotValidationState;
+
+            if (!res.ok || !data) {
+                const msg = data?.message || 'Gagal memvalidasi jadwal. Silakan coba lagi.';
+                slotValidationState = { ok: false, message: msg, field: data?.field || 'booking_time', schedule: data?.schedule || selectedDoctorData.schedule, key };
+                setSlotConflictMessage(msg, true);
+                if (showAlert) showBookingAlert(msg, slotValidationState.schedule);
+                return slotValidationState;
+            }
+
+            slotValidationState = {
+                ok: !!data.ok,
+                message: data.message || '',
+                field: data.field || null,
+                schedule: data.schedule || selectedDoctorData.schedule,
+                key,
+            };
+
+            if (!slotValidationState.ok) {
+                setSlotConflictMessage(slotValidationState.message, true);
+                if (showAlert) showBookingAlert(slotValidationState.message, slotValidationState.schedule);
+            } else {
+                setSlotConflictMessage('', false);
+            }
+            return slotValidationState;
+        } catch (_err) {
+            if (requestId !== slotValidationRequestId) return slotValidationState;
+            const result = { ok: false, message: 'Gagal memvalidasi jadwal. Periksa koneksi Anda.', field: 'booking_time', schedule: selectedDoctorData.schedule, key };
+            slotValidationState = result;
+            setSlotConflictMessage(result.message, true);
+            if (showAlert) showBookingAlert(result.message, result.schedule);
+            return result;
+        }
+    }
+
+    function scheduleSlotValidation(showAlert = false) {
+        clearTimeout(slotValidationTimer);
+        slotValidationTimer = setTimeout(() => {
+            validateSelectedSlot({ showAlert });
+        }, showAlert ? 0 : 350);
+    }
+
+    function checkStep3Live(showAlert = false) {
+        const doctorId = doctorIdInput?.value;
+        const bookingDate = bookingDateInput?.value;
+        const bookingTime = (bookingTimeInput?.value || '').slice(0, 5);
+        if (!doctorId || !bookingDate || !bookingTime) {
+            if (!bookingDate || !bookingTime) resetSlotValidation();
+            return;
+        }
+        if (checkSelectedSlotConflict()) {
+            if (showAlert) {
+                showBookingAlert('Jam yang Anda pilih sudah terisi pasien lain. Silakan pilih jam kunjungan yang berbeda.', selectedDoctorData.schedule);
+            }
+            return;
+        }
+        scheduleSlotValidation(showAlert);
+    }
+
     if (bookingDateInput) {
-        bookingDateInput.addEventListener('change', loadBookedSlots);
+        bookingDateInput.addEventListener('change', async () => {
+            resetSlotValidation();
+            await loadBookedSlots();
+            checkStep3Live(true);
+        });
     }
     if (bookingTimeInput) {
-        bookingTimeInput.addEventListener('change', checkSelectedSlotConflict);
-        bookingTimeInput.addEventListener('input', checkSelectedSlotConflict);
+        bookingTimeInput.addEventListener('change', () => {
+            checkStep3Live(true);
+        });
+        bookingTimeInput.addEventListener('input', () => {
+            if (checkSelectedSlotConflict()) return;
+            clearTimeout(slotValidationTimer);
+            slotValidationTimer = setTimeout(() => validateSelectedSlot({ showAlert: false }), 400);
+        });
     }
 
     // Summary Elements
@@ -99,17 +266,23 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedDoctorData = {
         name: '',
         specialization: '',
-        schedule: ''
+        schedule: '',
+        consultation_fee: 0,
+        consultation_fee_formatted: 'Rp 0',
     };
 
     // 1. AJAX FETCH: Fetch doctors list when complaint is chosen
     if (complaintSelect) {
         complaintSelect.addEventListener('change', () => {
             const complaintId = complaintSelect.value;
-            
-            // Reset selected doctor
+
+            // Reset selected doctor & slot state
             doctorIdInput.value = '';
-            
+            currentBookedSlots = [];
+            renderBookedSlots([]);
+            resetSlotValidation();
+            selectedDoctorData = { name: '', specialization: '', schedule: '', consultation_fee: 0, consultation_fee_formatted: 'Rp 0' };
+
             // Show Loader and Clear cards
             doctorContainer.innerHTML = '';
             doctorEmpty.classList.add('hidden');
@@ -120,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .then(response => response.json())
                 .then(data => {
                     doctorLoading.classList.add('hidden');
-                    
+
                     if (data.doctors.length === 0) {
                         doctorEmpty.classList.remove('hidden');
                         return;
@@ -158,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         `;
 
                         // Add Select Click Handler
-                        card.addEventListener('click', () => {
+                        card.addEventListener('click', async () => {
                             // Remove selection class from others
                             document.querySelectorAll('.doctor-select-card').forEach(c => {
                                 c.classList.remove('selected');
@@ -180,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                             const check = card.querySelector('.check-badge');
                             if (check) check.classList.remove('opacity-0');
-                            
+
                             // Bind value to input
                             doctorIdInput.value = doctor.id;
 
@@ -190,6 +363,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             selectedDoctorData.schedule = doctor.schedule;
                             selectedDoctorData.consultation_fee = doctor.consultation_fee;
                             selectedDoctorData.consultation_fee_formatted = doctor.consultation_fee_formatted;
+
+                            resetSlotValidation();
+                            await loadBookedSlots();
+                            if (bookingDateInput?.value && bookingTimeInput?.value) {
+                                checkStep3Live(true);
+                            } else {
+                                checkStep3Live(false);
+                            }
                         });
 
                         doctorContainer.appendChild(card);
@@ -205,37 +386,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. WIZARD NAVIGATION: Next/Back step triggers
     if (nextBtn && prevBtn && submitBtn) {
-        
-        nextBtn.addEventListener('click', () => {
-            if (validateStep(currentStep)) {
-                // If transitioning to Step 4, populate summary card
-                if (currentStep === 3) {
-                    populateSummary();
-                }
 
-                // Update Step indicators
-                document.getElementById(`ind-${currentStep}`).classList.remove('active');
-                document.getElementById(`ind-${currentStep}`).classList.add('completed');
-                
-                // Hide current panel
-                document.getElementById(`step-panel-${currentStep}`).classList.add('hidden');
-                
-                // Show next panel
-                currentStep++;
-                document.getElementById(`step-panel-${currentStep}`).classList.remove('hidden');
-                document.getElementById(`ind-${currentStep}`).classList.add('active');
+        nextBtn.addEventListener('click', async () => {
+            const ok = await validateStep(currentStep);
+            if (!ok) return;
 
-                updateWizardControls();
+            // If transitioning to Step 4, populate summary card
+            if (currentStep === 3) {
+                populateSummary();
             }
+
+            // Update Step indicators
+            document.getElementById(`ind-${currentStep}`).classList.remove('active');
+            document.getElementById(`ind-${currentStep}`).classList.add('completed');
+
+            // Hide current panel
+            document.getElementById(`step-panel-${currentStep}`).classList.add('hidden');
+
+            // Show next panel
+            currentStep++;
+            document.getElementById(`step-panel-${currentStep}`).classList.remove('hidden');
+            document.getElementById(`ind-${currentStep}`).classList.add('active');
+
+            updateWizardControls();
         });
 
         prevBtn.addEventListener('click', () => {
             // Update Step indicators
             document.getElementById(`ind-${currentStep}`).classList.remove('active');
-            
+
             // Hide current panel
             document.getElementById(`step-panel-${currentStep}`).classList.add('hidden');
-            
+
             // Show prev panel
             currentStep--;
             document.getElementById(`step-panel-${currentStep}`).classList.remove('hidden');
@@ -266,40 +448,46 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Input Validations per step
-    function validateStep(step) {
+    async function validateStep(step) {
         if (step === 1) {
             if (!complaintSelect.value) {
-                alert('Silakan pilih keluhan Anda terlebih dahulu.');
+                showBookingAlert('Silakan pilih keluhan Anda terlebih dahulu.');
                 return false;
             }
         } else if (step === 2) {
             if (!doctorIdInput.value) {
-                alert('Silakan pilih salah satu dokter spesialis yang tersedia.');
+                showBookingAlert('Silakan pilih salah satu dokter spesialis yang tersedia.');
                 return false;
             }
         } else if (step === 3) {
             if (!bookingDateInput.value) {
-                alert('Silakan tentukan tanggal kunjungan.');
+                showBookingAlert('Silakan tentukan tanggal kunjungan.');
                 return false;
             }
             if (!bookingTimeInput.value) {
-                alert('Silakan tentukan jam kunjungan.');
+                showBookingAlert('Silakan tentukan jam kunjungan.');
                 return false;
             }
 
             // Ensure date is not in the past
             const selectedDate = new Date(bookingDateInput.value);
-            selectedDate.setHours(0,0,0,0);
+            selectedDate.setHours(0, 0, 0, 0);
             const today = new Date();
-            today.setHours(0,0,0,0);
+            today.setHours(0, 0, 0, 0);
 
             if (selectedDate < today) {
-                alert('Tanggal kunjungan tidak boleh di masa lalu.');
+                showBookingAlert('Tanggal kunjungan tidak boleh di masa lalu.');
                 return false;
             }
 
-            if (checkSelectedSlotConflict()) {
-                return false;
+            nextBtn.disabled = true;
+            nextBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            try {
+                const result = await validateSelectedSlot({ showAlert: true });
+                return !!result.ok;
+            } finally {
+                nextBtn.disabled = false;
+                nextBtn.classList.remove('opacity-60', 'cursor-not-allowed');
             }
         }
         return true;
@@ -312,15 +500,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const year = parseInt(parts[0], 10);
         const month = parseInt(parts[1], 10) - 1; // 0-based index
         const day = parseInt(parts[2], 10);
-        
+
         const date = new Date(year, month, day);
-        
+
         const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        
+
         const dayName = days[date.getDay()];
         const monthName = months[date.getMonth()];
-        
+
         return `${dayName}, ${day} ${monthName} ${year}`;
     }
 
@@ -353,4 +541,20 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('summary-admin-fee').textContent = 'Rp ' + formatRupiah(adminFee);
         document.getElementById('summary-total-fee').textContent = 'Rp ' + formatRupiah(totalFee);
     }
+
+    // Prevent submit if step 3 selection became invalid
+    const bookingForm = document.getElementById('booking-form');
+    bookingForm?.addEventListener('submit', async (e) => {
+        if (currentStep !== totalSteps) return;
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        try {
+            const result = await validateSelectedSlot({ showAlert: true });
+            if (result.ok) bookingForm.submit();
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+    });
 });

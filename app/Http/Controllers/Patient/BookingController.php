@@ -99,6 +99,61 @@ class BookingController extends Controller
     }
 
     /**
+     * AJAX endpoint to validate selected booking date/time against doctor schedule and conflicts.
+     * Route: GET /patient/booking/validate-slot?doctor_id={id}&booking_date={YYYY-MM-DD}&booking_time={HH:MM}
+     */
+    public function validateSlot(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'doctor_id' => ['required', 'integer', 'exists:doctors,id'],
+            'booking_date' => ['required', 'date', 'after_or_equal:today'],
+            'booking_time' => ['required', 'regex:/^([01]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/'],
+        ]);
+
+        $doctor = Doctor::findOrFail((int) $validated['doctor_id']);
+        $bookingDate = (string) $validated['booking_date'];
+        $bookingTime = $this->queueService->normalizeTime((string) $validated['booking_time']);
+
+        $bookingDateTime = \Carbon\Carbon::parse($bookingDate.' '.$bookingTime);
+        if ($bookingDateTime->isPast()) {
+            return response()->json([
+                'ok' => false,
+                'field' => 'booking_time',
+                'message' => 'Jam kunjungan yang dipilih sudah lewat. Silakan pilih waktu yang akan datang.',
+                'schedule' => $doctor->schedule,
+            ]);
+        }
+
+        $scheduleError = $doctor->validateBookingSchedule($bookingDate, $bookingTime);
+        if ($scheduleError !== null) {
+            $field = str_contains($scheduleError, 'hari') ? 'booking_date' : 'booking_time';
+
+            return response()->json([
+                'ok' => false,
+                'field' => $field,
+                'message' => $scheduleError,
+                'schedule' => $doctor->schedule,
+            ]);
+        }
+
+        if ($this->queueService->hasScheduleConflict($doctor->id, $bookingDate, $bookingTime)) {
+            return response()->json([
+                'ok' => false,
+                'field' => 'booking_time',
+                'message' => 'Slot jadwal dokter pada tanggal dan jam tersebut sudah terisi. Silakan pilih waktu lain.',
+                'schedule' => $doctor->schedule,
+            ]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'field' => null,
+            'message' => null,
+            'schedule' => $doctor->schedule,
+        ]);
+    }
+
+    /**
      * Store the visit booking request with automatic daily queue numbering.
      */
     public function store(BookingRequest $request)

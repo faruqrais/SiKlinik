@@ -91,6 +91,7 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->group(function (
     Route::get('/booking', [BookingController::class, 'index'])->name('patient.booking.index');
     Route::get('/booking/doctors', [BookingController::class, 'getDoctor'])->name('patient.booking.doctors');
     Route::get('/booking/slots', [BookingController::class, 'getBookedSlots'])->name('patient.booking.slots');
+    Route::get('/booking/validate-slot', [BookingController::class, 'validateSlot'])->name('patient.booking.validate_slot');
     Route::post('/booking', [BookingController::class, 'store'])->name('patient.booking.store');
     Route::get('/booking/history', [BookingController::class, 'history'])->name('patient.booking.history');
     Route::patch('/booking/{id}/cancel', [BookingController::class, 'cancel'])->name('patient.booking.cancel');

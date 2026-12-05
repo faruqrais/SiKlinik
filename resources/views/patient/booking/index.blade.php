@@ -109,7 +109,6 @@
              ============================================== -->
         <div id="step-panel-3" class="wizard-panel hidden flex flex-col gap-4">
             <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">Langkah 3: Tentukan Tanggal & Jam</h2>
-            
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <!-- Date input -->
                 <div class="flex flex-col gap-1.5">
@@ -198,6 +197,34 @@
         <!-- ==============================================
              WIZARD NAVIGATION CONTROLS
              ============================================== -->
+        <!-- Custom In-App Notification Modal (replaces browser alert) -->
+        <div id="booking-alert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="booking-alert-title">
+            <div class="booking-modal-card w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 flex flex-col gap-4">
+                <div class="flex items-start gap-3.5">
+                    <span class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 shrink-0">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </span>
+                    <div class="flex flex-col gap-1">
+                        <h3 id="booking-alert-title" class="text-base font-bold text-slate-900">Jadwal Tidak Tersedia</h3>
+                        <p id="booking-alert-message" class="text-sm text-slate-600 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <div id="booking-alert-schedule-box" class="hidden p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-900 flex flex-col gap-0.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Jadwal Praktek Dokter</span>
+                    <span id="booking-alert-schedule-text" class="font-semibold text-sm text-blue-950"></span>
+                </div>
+
+                <div class="flex items-center justify-end pt-2 border-t border-slate-100">
+                    <button type="button" id="booking-alert-close-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm shadow-blue-200 transition">
+                        Mengerti, Ubah Pilihan
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div class="flex items-center justify-between pt-4 border-t border-slate-100">
             <!-- Back Button -->
             <button type="button" id="prev-btn" class="hidden px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
