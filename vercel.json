@@ -1,36 +1,28 @@
 {
-  "version": 2,
-  "framework": null,
-  "outputDirectory": "public",
-  "functions": {
-    "api/index.php": {
-      "runtime": "vercel-php@0.9.0"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "builds": [
+    {
+      "src": "/api/index.php",
+      "use": "vercel-php@0.9.0"
+    },
+    {
+      "src": "/public/**",
+      "use": "@vercel/static"
     }
-  },
+  ],
   "routes": [
     {
       "src": "/build/(.*)",
       "dest": "/public/build/$1"
     },
     {
-      "src": "/css/(.*)",
-      "dest": "/public/css/$1"
+      "src": "/(css|js|image)/(.*)",
+      "dest": "/public/$1/$2"
     },
     {
-      "src": "/js/(.*)",
-      "dest": "/public/js/$1"
-    },
-    {
-      "src": "/image/(.*)",
-      "dest": "/public/image/$1"
-    },
-    {
-      "src": "/favicon.ico",
-      "dest": "/public/favicon.ico"
-    },
-    {
-      "src": "/robots.txt",
-      "dest": "/public/robots.txt"
+      "src": "/(favicon\\.ico|robots\\.txt|apple-touch-icon\\.png)",
+      "dest": "/public/$1"
     },
     {
       "src": "/(.*)",
@@ -41,6 +33,8 @@
     "APP_NAME": "SiKlinik",
     "APP_ENV": "production",
     "APP_DEBUG": "false",
+    "APP_LOCALE": "id",
+    "DB_CONNECTION": "mysql",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",
     "APP_PACKAGES_CACHE": "/tmp/packages.php",
@@ -49,8 +43,12 @@
     "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
     "CACHE_STORE": "array",
     "SESSION_DRIVER": "cookie",
+    "SESSION_SECURE_COOKIE": "true",
+    "QUEUE_CONNECTION": "sync",
+    "FILESYSTEM_DISK": "local",
     "LOG_CHANNEL": "stack",
     "LOG_STACK": "stderr,redis",
+    "REDIS_HOST": "",
     "REDIS_LOG_KEY": "siklinik:logs",
     "REDIS_LOG_MAX_ITEMS": "500"
   }
